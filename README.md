@@ -430,3 +430,8 @@ npm run build
 - [KoFIU 가상자산사업자 신고 매뉴얼](https://www.kofiu.go.kr/cmn/file/downloadBoard.do?fileNm=202472010340328g.pdf&fileOrdrNo=2&ordrNo=209&seCd=0007)
 - [금융위원회 가상자산이용자보호법 안내](https://www.fsc.go.kr/no010101/82682)
 - [국가법령정보센터 가상자산 이용자 보호 등에 관한 법률](https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=261099)
+
+## 개발 흐름
+
+- `jeonghun` 브랜치에서 작업하고, 빌드·실행으로 에러가 없는지 확인한 뒤 `main`에 머지합니다.
+- `main`은 항상 실행 가능한 상태로 유지합니다.
