@@ -24,6 +24,7 @@ describe("섀도 운용 사용자 흐름", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.scrollTo = vi.fn();
+    window.history.replaceState(null, "", "/");
   });
 
   afterEach(() => {

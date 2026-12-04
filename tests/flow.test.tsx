@@ -11,6 +11,7 @@ describe("BlockTrade 핵심 사용자 흐름", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.scrollTo = vi.fn();
+    window.history.replaceState(null, "", "/");
   });
 
   afterEach(() => {
@@ -76,7 +77,13 @@ describe("BlockTrade 핵심 사용자 흐름", () => {
 
     await user.click(ui.getByRole("button", { name: "기관 전용 접속" }));
     await user.click(ui.getByRole("button", { name: "비밀번호 찾기" }));
-    expect(ui.getByRole("status").textContent).toContain("비밀번호 재설정 안내");
+    expect(ui.getByRole("heading", { name: "비밀번호 재설정" })).toBeTruthy();
+    expect((ui.getByRole("button", { name: "재설정 링크 받기" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.type(ui.getByPlaceholderText("name@example.com"), "ops@blocktrade.example");
+    await user.click(ui.getByRole("button", { name: "재설정 링크 받기" }));
+    expect(ui.getByRole("heading", { name: "메일함을 확인해주세요" })).toBeTruthy();
+    expect(ui.getByText("실제 메일은 발송되지 않습니다")).toBeTruthy();
+    await user.click(ui.getByRole("button", { name: "로그인으로 돌아가기" }));
     await user.click(ui.getByRole("button", { name: /구글로 로그인/ }));
     await user.click(ui.getAllByRole("button", { name: /설정/ })[0]);
     expect((ui.getByRole("button", { name: "비밀번호 변경 준비 중" }) as HTMLButtonElement).disabled).toBe(true);

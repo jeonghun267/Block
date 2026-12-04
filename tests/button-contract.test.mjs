@@ -1,47 +1,51 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 
+// 웹 화면은 app/page.tsx(상태·화면 전환)와 app/web/*(화면별 파일)로 나뉘어 있다.
+const appPath = (relative) => fileURLToPath(new URL(`../app/${relative}`, import.meta.url));
+const WEB_SOURCE_FILES = [
+  appPath("page.tsx"),
+  ...readdirSync(appPath("web")).filter((name) => name.endsWith(".tsx")).sort().map((name) => appPath(`web/${name}`)),
+];
+const readWebSource = () => WEB_SOURCE_FILES.map((file) => readFileSync(file, "utf8")).join("\n");
+
 test("모든 button은 클릭 처리 또는 명시적 submit 동작을 가진다", () => {
-  const fileName = new URL("../app/page.tsx", import.meta.url).pathname;
-  const source = readFileSync(fileName, "utf8");
-  const tree = ts.createSourceFile(
-    fileName,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
   const missing = [];
+  for (const fileName of WEB_SOURCE_FILES) {
+    const source = readFileSync(fileName, "utf8");
+    const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
-  function visit(node) {
-    if (ts.isJsxOpeningElement(node) && node.tagName.getText(tree) === "button") {
-      const attributes = node.attributes.properties;
-      const hasClick = attributes.some(
-        (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onClick",
-      );
-      const hasSubmit = attributes.some((attribute) => {
-        if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "type") return false;
-        return attribute.initializer?.getText(tree).replaceAll('"', "") === "submit";
-      });
-      const isDisabled = attributes.some(
-        (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "disabled",
-      );
-      if (!hasClick && !hasSubmit && !isDisabled) {
-        const position = tree.getLineAndCharacterOfPosition(node.getStart(tree));
-        missing.push(`line ${position.line + 1}: ${node.getText(tree).slice(0, 100)}`);
+    const visit = (node) => {
+      if (ts.isJsxOpeningElement(node) && node.tagName.getText(tree) === "button") {
+        const attributes = node.attributes.properties;
+        const hasClick = attributes.some(
+          (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onClick",
+        );
+        const hasSubmit = attributes.some((attribute) => {
+          if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "type") return false;
+          return attribute.initializer?.getText(tree).replaceAll('"', "") === "submit";
+        });
+        const isDisabled = attributes.some(
+          (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "disabled",
+        );
+        if (!hasClick && !hasSubmit && !isDisabled) {
+          const position = tree.getLineAndCharacterOfPosition(node.getStart(tree));
+          missing.push(`${fileName} line ${position.line + 1}: ${node.getText(tree).slice(0, 100)}`);
+        }
       }
-    }
-    ts.forEachChild(node, visit);
-  }
+      ts.forEachChild(node, visit);
+    };
 
-  visit(tree);
+    visit(tree);
+  }
   assert.deepEqual(missing, [], `동작 없는 버튼:\n${missing.join("\n")}`);
 });
 
 test("전략 블록의 긴 문구는 모바일에서도 고정 높이에 갇히지 않는다", () => {
-  const fileName = new URL("../app/globals.css", import.meta.url).pathname;
+  const fileName = appPath("globals.css");
   const source = readFileSync(fileName, "utf8");
 
   assert.match(source, /\.logic-block\{height:auto;min-height:54px;/);
@@ -50,7 +54,7 @@ test("전략 블록의 긴 문구는 모바일에서도 고정 높이에 갇히�
 });
 
 test("중간 폭 전략 제어에서 성과 정보와 버튼은 같은 그리드 행을 공유하지 않는다", () => {
-  const fileName = new URL("../app/globals.css", import.meta.url).pathname;
+  const fileName = appPath("globals.css");
   const source = readFileSync(fileName, "utf8");
 
   assert.match(source, /\.strategy-control dl\{grid-column:2;grid-row:1\/4;/);
@@ -59,7 +63,7 @@ test("중간 폭 전략 제어에서 성과 정보와 버튼은 같은 그리드
 });
 
 test("다크 모드의 버튼과 비활성 상태는 전용 배경·글자 대비를 가진다", () => {
-  const fileName = new URL("../app/institutional.css", import.meta.url).pathname;
+  const fileName = appPath("institutional.css");
   const source = readFileSync(fileName, "utf8");
 
   assert.match(source, /\.product\.dark\s+\.btn\.secondary\{[^}]*background:var\(--control-bg\);[^}]*color:var\(--control-text\);/);
@@ -68,7 +72,7 @@ test("다크 모드의 버튼과 비활성 상태는 전용 배경·글자 대�
 });
 
 test("다크 모드의 입력 요소와 AI 응답 카드가 어두운 표면을 사용한다", () => {
-  const fileName = new URL("../app/institutional.css", import.meta.url).pathname;
+  const fileName = appPath("institutional.css");
   const source = readFileSync(fileName, "utf8");
 
   assert.match(source, /\.product\.dark input:not\(\[type="range"\]\)[^{]*,[\s\S]*?\.product\.dark textarea\{[^}]*background:#111317;[^}]*color:var\(--control-text\);/);
@@ -77,9 +81,8 @@ test("다크 모드의 입력 요소와 AI 응답 카드가 어두운 표면을 
 });
 
 test("설정 카드는 두 독립 열에서 내용 높이만 사용한다", () => {
-  const pageFile = new URL("../app/page.tsx", import.meta.url).pathname;
-  const styleFile = new URL("../app/institutional.css", import.meta.url).pathname;
-  const pageSource = readFileSync(pageFile, "utf8");
+  const styleFile = appPath("institutional.css");
+  const pageSource = readWebSource();
   const styleSource = readFileSync(styleFile, "utf8");
 
   assert.equal(pageSource.match(/className="settings-column"/g)?.length, 2);
@@ -89,9 +92,8 @@ test("설정 카드는 두 독립 열에서 내용 높이만 사용한다", () =
 });
 
 test("리스크 통제센터는 핵심 상태 6칸과 내용 높이 기반 2열을 사용한다", () => {
-  const pageFile = new URL("../app/page.tsx", import.meta.url).pathname;
-  const styleFile = new URL("../app/institutional.css", import.meta.url).pathname;
-  const pageSource = readFileSync(pageFile, "utf8");
+  const styleFile = appPath("institutional.css");
+  const pageSource = readWebSource();
   const styleSource = readFileSync(styleFile, "utf8");
 
   assert.match(pageSource, /const controlSummary = \[[\s\S]*?label: "런타임 경고"/);
@@ -104,8 +106,7 @@ test("리스크 통제센터는 핵심 상태 6칸과 내용 높이 기반 2열�
 });
 
 test("검증되지 않은 백테스트는 모의 운영 전환을 코드 수준에서 차단한다", () => {
-  const pageFile = new URL("../app/page.tsx", import.meta.url).pathname;
-  const source = readFileSync(pageFile, "utf8");
+  const source = readWebSource();
   const backtest = source.slice(source.indexOf("function Backtest"), source.indexOf("function ExecutionReview"));
 
   assert.match(backtest, /검증 완료 후 모의 운영 가능<\/button>/);
@@ -116,8 +117,7 @@ test("검증되지 않은 백테스트는 모의 운영 전환을 코드 수준�
 });
 
 test("기관 핵심 화면은 PAPER 출처와 객체 단위 모의 표식을 노출한다", () => {
-  const pageFile = new URL("../app/page.tsx", import.meta.url).pathname;
-  const source = readFileSync(pageFile, "utf8");
+  const source = readWebSource();
 
   assert.match(source, /className="data-provenance-strip" aria-label="모의 데이터 출처"/);
   assert.match(source, /PAPER · 의사결정 금지/);
@@ -127,7 +127,7 @@ test("기관 핵심 화면은 PAPER 출처와 객체 단위 모의 표식을 노
 });
 
 test("운영·포지션 표는 모바일 카드와 내용 높이 기반 보조 패널을 사용한다", () => {
-  const styleFile = new URL("../app/institutional.css", import.meta.url).pathname;
+  const styleFile = appPath("institutional.css");
   const source = readFileSync(styleFile, "utf8");
 
   assert.match(source, /\.operations-grid\{\s*align-items:start;/);
@@ -137,7 +137,7 @@ test("운영·포지션 표는 모바일 카드와 내용 높이 기반 보조 �
 });
 
 test("PC 기관 콘솔은 탐색·본문·표에 읽을 수 있는 최소 글자 크기를 보장한다", () => {
-  const styleFile = new URL("../app/institutional.css", import.meta.url).pathname;
+  const styleFile = appPath("institutional.css");
   const source = readFileSync(styleFile, "utf8");
   const baseline = source.slice(source.indexOf("Desktop console readability baseline"));
 

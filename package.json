@@ -15,7 +15,8 @@
     "test:buttons": "node --test tests/button-contract.test.mjs",
     "validate:artifact": "bash scripts/validate-artifact.sh",
     "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern .sites-runtime --ignore-pattern .wrangler",
-    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate"
+    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate",
+    "db:local": "node scripts/dev-db.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

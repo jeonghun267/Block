@@ -10,6 +10,7 @@ describe("홈페이지 제품 탭과 AI 전략 코파일럿", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.scrollTo = vi.fn();
+    window.history.replaceState(null, "", "/");
   });
 
   afterEach(() => {
