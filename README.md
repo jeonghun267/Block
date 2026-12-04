@@ -9,9 +9,6 @@
 > 지금 공개된 버전은 **실제 주문과 결제가 잠긴 데모**입니다. 고객 자산과 출금 권한을 보관하지 않는 비수탁형 구조이며, 실제 API 키를 넣어 실거래를 시작하면 안 됩니다.
 > 이 저장소의 문서는 제품·기술 설계 자료이고 법률·투자 자문이 아닙니다.
 
-- 배포: https://blocktrade-webapp.popmin07.chatgpt.site (로그인 필요)
-- 화면 설계(Figma): https://www.figma.com/design/Dh9YfmsPqm5AoROSBUUwT7/UI-UX-%EC%88%98%EC%97%85?node-id=0-1
-
 ## 화면
 
 ### 웹 — 기관 콘솔
