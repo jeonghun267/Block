@@ -1,0 +1,22 @@
+.backdrop{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,11,17,.5);animation:fade .2s cubic-bezier(.2,0,0,1) both}
+.sheet{width:100%;max-width:760px;max-height:86vh;display:flex;flex-direction:column;padding:10px 20px calc(20px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fff;color:#17191d;box-shadow:0 -12px 40px rgba(8,11,17,.25);animation:up .34s cubic-bezier(.2,0,0,1) both}
+.grabber{display:block;width:40px;height:4px;margin:0 auto 12px;border-radius:999px;background:#d9dde2}
+.sheet>header{display:flex;align-items:center;gap:10px;padding-bottom:10px}
+.sheet>header>div{flex:1;min-width:0}
+.sheet small{display:block;color:#b45309;font-size:12px;font-weight:700}
+.sheet h2{margin:3px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.iconButton{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:14px;background:#f1f2f4;color:#17191d}
+.body,.list{flex:1;min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.summary{margin:4px 0 0;color:#656b75;font-size:14px;line-height:1.55}
+.body h3{margin:18px 0 6px;font-size:15px;font-weight:700}
+.body p{margin:0 0 6px;color:#3f444c;font-size:14px;line-height:1.65;word-break:keep-all}
+.list button{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:10px 4px;border:0;border-bottom:1px solid #e6e8eb;background:transparent;color:#17191d;text-align:left}
+.list button:last-child{border-bottom:0}
+.list span{flex:1;min-width:0}
+.list strong{display:block;font-size:15px;font-weight:700}
+.list button small{margin-top:3px;color:#656b75;font-weight:500;line-height:1.45}
+.list svg{flex:0 0 auto;color:#a3a8b0}
+.confirm{flex:0 0 auto;min-height:54px;margin-top:14px;border:0;border-radius:999px;background:#17191d;color:#fff;font-size:16px;font-weight:700}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.backdrop,.sheet{animation:none}}

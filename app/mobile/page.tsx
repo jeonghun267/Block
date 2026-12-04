@@ -12,8 +12,9 @@ import {
 import { loadOperationSnapshot, sendOperationCommand } from "../../lib/client/operations-api";
 import styles from "./mobile.module.css";
 import { AppOnboarding, type AppStage } from "./onboarding";
-import { Icon, type IconName } from "../icons";
-import { useCountUp } from "../count-up";
+import { Icon, type IconName } from "../shared/icons";
+import { LegalSheet } from "./legal-sheet";
+import { useCountUp } from "../shared/count-up";
 
 type MobileTab = "home" | "operate" | "orders" | "alerts" | "settings";
 type OrderFilter = "all" | "open" | "completed" | "failed";
@@ -250,7 +251,7 @@ function HomeTab({ snapshot, runningCount, openOrderCount, pnlToday, go, openOrd
       <header><small>예시 순자산가치</small><span className={styles.heroBadge}><i />위험검사 활성</span></header>
       <h2>₩{nav.toFixed(1)}억</h2>
       <div className={styles.heroStats}><span><small>일일 손익</small><b>{money(Math.round(pnl))}</b></span><span><small>총 익스포저</small><b>{exposure.toFixed(1)}%</b></span></div>
-      <svg className={styles.heroSpark} viewBox="0 0 160 48" aria-hidden="true"><defs><linearGradient id="spark" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#60a5fa" stopOpacity=".45" /><stop offset="1" stopColor="#60a5fa" stopOpacity="0" /></linearGradient></defs><path d="M0 40 C18 36 24 30 40 32 S64 18 80 22 S104 8 120 12 S146 4 160 2 V48 H0 Z" fill="url(#spark)" /><path d="M0 40 C18 36 24 30 40 32 S64 18 80 22 S104 8 120 12 S146 4 160 2" fill="none" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" /></svg>
+      <svg className={styles.heroSpark} viewBox="0 0 160 48" aria-hidden="true"><defs><linearGradient id="spark" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#c9cdd3" stopOpacity=".45" /><stop offset="1" stopColor="#c9cdd3" stopOpacity="0" /></linearGradient></defs><path d="M0 40 C18 36 24 30 40 32 S64 18 80 22 S104 8 120 12 S146 4 160 2 V48 H0 Z" fill="url(#spark)" /><path d="M0 40 C18 36 24 30 40 32 S64 18 80 22 S104 8 120 12 S146 4 160 2" fill="none" stroke="#e3e6ea" strokeWidth="2" strokeLinecap="round" /></svg>
     </article>
     <section className={styles.quickGrid}>
       <button type="button" onClick={() => go("operate")}><span className={styles.iconBubble}><Icon name="clipboard" /></span><span><small>승인 대기</small><strong>2건</strong><em>실행 전략 {runningCount}개</em></span><Icon name="chevronRight" size={18} /></button>
@@ -351,6 +352,7 @@ function AlertsTab({ snapshot, unread, markRead, openOrder, notify }: { snapshot
 }
 
 function SettingsTab({ installApp, logout }: { installApp: () => Promise<void>; logout: () => void }) {
+  const [legal, setLegal] = useState("");
   return <>
     <SectionTitle title="설정" description="설치형 웹앱의 제공 범위와 연결 상태를 확인합니다" />
     <section className={styles.profileCard}><span className={styles.avatar}>정</span><div><strong>정훈</strong><span>데모 계정 · 모의 운영</span></div><Link href="/">웹 열기<Icon name="external" size={14} /></Link></section>
@@ -364,6 +366,11 @@ function SettingsTab({ installApp, logout }: { installApp: () => Promise<void>; 
       <article><span className={styles.rowIcon}><Icon name="shield" size={18} /></span><span><strong>운영 모드</strong><small>실제 주문이 없는 안전한 환경</small></span><b className={styles.chip}>모의 운영</b></article>
       <article><span className={styles.rowIcon}><Icon name="scale" size={18} /></span><span><strong>거래소 연결</strong><small>현재 사용자별 키 저장소 미연결</small></span><b className={`${styles.chip} ${styles.chipRed}`}>미연결</b></article>
     </section>
+    <h2 className={styles.groupTitle}>도움말</h2>
+    <section className={styles.settingGroup}>
+      <button type="button" onClick={() => setLegal("list")}><span className={styles.rowIcon}><Icon name="clipboard" size={18} /></span><span><strong>약관·정책</strong><small>이용약관, 개인정보 처리방침 등 5개 문서</small></span><Icon name="chevronRight" size={18} /></button>
+    </section>
+    {legal && <LegalSheet documentId={legal} select={setLegal} close={() => setLegal("")} />}
     <button type="button" className={styles.installCard} onClick={installApp}><span className={styles.iconBubble}><Icon name="download" /></span><span><strong>BlockTrade 설치형 웹앱</strong><small>홈 화면에서 앱 형태로 실행하세요</small></span><Icon name="chevronRight" size={18} /></button>
     <button type="button" className={styles.logoutButton} onClick={logout}><Icon name="logout" size={18} />앱 로그아웃</button>
     <p className={styles.securityNote}>현재 화면은 네이티브 iOS·Android 앱이 아닌 설치형 웹앱입니다. 민감한 API 키와 비밀번호는 저장하지 않습니다.</p>

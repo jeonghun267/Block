@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Icon, type IconName } from "../icons";
+import { Icon, type IconName } from "../shared/icons";
+import { LegalSheet } from "./legal-sheet";
 import styles from "./onboarding.module.css";
 
-export type AppStage = "splash" | "login" | "terms" | "signup" | "verify" | "risk";
+export type AppStage = "splash" | "login" | "reset" | "terms" | "signup" | "verify" | "risk";
 
 const SIGNUP_STEPS = ["약관 동의", "회원가입", "본인 인증", "투자 위험 고지"] as const;
 const STEP_OF: Partial<Record<AppStage, number>> = { terms: 1, signup: 2, verify: 3, risk: 4 };
@@ -47,7 +48,7 @@ function AuthShell({ stage, title, lead, back, children, cta }: { stage: AppStag
   </main>;
 }
 
-function AppLogin({ go, complete, notify }: { go: (stage: AppStage) => void; complete: (message: string) => void; notify: (message: string) => void }) {
+function AppLogin({ go, complete }: { go: (stage: AppStage) => void; complete: (message: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const valid = /^\S+@\S+\.\S+$/.test(email) && password.length >= 8;
@@ -58,7 +59,20 @@ function AppLogin({ go, complete, notify }: { go: (stage: AppStage) => void; com
   </>}>
     <label className={styles.field}>이메일<input type="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" /></label>
     <label className={styles.field}>비밀번호<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="8자 이상" autoComplete="current-password" /></label>
-    <button type="button" className={styles.textAction} onClick={() => notify("비밀번호 재설정 안내를 이메일로 보냈습니다")}>비밀번호를 잊으셨나요?</button>
+    <button type="button" className={styles.textAction} onClick={() => go("reset")}>비밀번호를 잊으셨나요?</button>
+  </AuthShell>;
+}
+
+// 비밀번호 재설정. 메일 발송 서버가 없어 안내까지만 보여 주고 실제 메일은 보내지 않는다.
+function AppReset({ go }: { go: (stage: AppStage) => void }) {
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState("");
+  const valid = /^\S+@\S+\.\S+$/.test(email);
+  if (sentTo) return <AuthShell stage="reset" title="메일함을 확인해주세요" lead={`${sentTo} 주소로 재설정 링크를 보내는 단계입니다.`} back={() => setSentTo("")} cta={<button type="button" className={styles.primary} onClick={() => go("login")}>로그인으로 돌아가기</button>}>
+    <p className={styles.secure}><Icon name="mail" size={18} /><span><b>실제 메일은 발송되지 않습니다.</b> 이 버전에는 메일 발송 서버가 연결되어 있지 않습니다. 링크는 30분 동안만 유효하도록 설계되어 있습니다.</span></p>
+  </AuthShell>;
+  return <AuthShell stage="reset" title="비밀번호 재설정" lead="가입한 이메일로 재설정 링크를 보내드립니다." back={() => go("login")} cta={<button type="button" className={styles.primary} disabled={!valid} onClick={() => setSentTo(email.trim())}>재설정 링크 받기</button>}>
+    <label className={styles.field}>이메일<input type="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" /></label>
   </AuthShell>;
 }
 
@@ -66,10 +80,12 @@ function AppTerms({ go }: { go: (stage: AppStage) => void }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const all = [...REQUIRED_TERMS, ...OPTIONAL_TERMS];
   const allChecked = all.every((item) => checked[item]);
+  const [legal, setLegal] = useState("");
   const toggle = (item: string) => setChecked((state) => ({ ...state, [item]: !state[item] }));
   return <AuthShell stage="terms" title="약관에 동의해주세요" lead="BlockTrade는 자산을 보관하지 않으며 거래소 API로만 매매를 자동화합니다." back={() => go("login")} cta={<button type="button" className={styles.primary} disabled={!REQUIRED_TERMS.every((item) => checked[item])} onClick={() => go("signup")}>동의하고 계속</button>}>
     <button type="button" className={styles.agreeAll} aria-pressed={allChecked} onClick={() => setChecked(Object.fromEntries(all.map((item) => [item, !allChecked])))}><Check on={allChecked} />전체 동의 (선택 항목 포함)</button>
-    <div className={styles.agreeList}>{all.map((item) => <button type="button" key={item} aria-pressed={!!checked[item]} onClick={() => toggle(item)}><Check on={!!checked[item]} /><span><b className={REQUIRED_TERMS.includes(item) ? styles.required : styles.optional}>{REQUIRED_TERMS.includes(item) ? "필수" : "선택"}</b>{" "}{item}</span><Icon name="chevronRight" size={18} className={styles.rowChevron} /></button>)}</div>
+    <div className={styles.agreeList}>{all.map((item) => <div className={styles.agreeRow} key={item}><button type="button" aria-pressed={!!checked[item]} onClick={() => toggle(item)}><Check on={!!checked[item]} /><span><b className={REQUIRED_TERMS.includes(item) ? styles.required : styles.optional}>{REQUIRED_TERMS.includes(item) ? "필수" : "선택"}</b>{" "}{item}</span></button><button type="button" className={styles.viewDoc} aria-label={`${item} 보기`} onClick={() => setLegal(item)}><Icon name="chevronRight" size={18} className={styles.rowChevron} /></button></div>)}</div>
+    {legal && <LegalSheet documentId={legal} select={setLegal} close={() => setLegal("")} />}
     <p className={styles.note}><Icon name="shield" size={16} />투자 위험 고지는 본인 인증을 마친 뒤 마지막 단계에서 직접 확인합니다.</p>
   </AuthShell>;
 }
@@ -119,9 +135,10 @@ function AppRisk({ go, complete }: { go: (stage: AppStage) => void; complete: (m
 
 export function AppOnboarding({ stage, go, complete, notify }: { stage: AppStage; go: (stage: AppStage) => void; complete: (message: string) => void; notify: (message: string) => void }) {
   if (stage === "splash") return <Splash />;
+  if (stage === "reset") return <AppReset go={go} />;
   if (stage === "terms") return <AppTerms go={go} />;
   if (stage === "signup") return <AppSignup go={go} />;
   if (stage === "verify") return <AppVerify go={go} notify={notify} />;
   if (stage === "risk") return <AppRisk go={go} complete={complete} />;
-  return <AppLogin go={go} complete={complete} notify={notify} />;
+  return <AppLogin go={go} complete={complete} />;
 }
